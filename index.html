@@ -1,0 +1,625 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JAVA GLASS | Admin Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#06152e;--blue:#0b2f65;--cyan:#20c5e8;--bg:#f2f5fa;--ink:#14243d;--muted:#718096;--line:#dce4ef;--green:#079447;--red:#dc3545}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:white;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:23px;font-weight:950;letter-spacing:2px}.logo span{color:var(--cyan)}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}
+.primary{background:var(--blue);color:white}
+.success{background:var(--green);color:white}
+.danger{background:var(--red);color:white}
+.light{background:#e8eef8;color:var(--blue)}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;margin:7px 0 15px;background:white;font-size:14px}
+label{font-size:13px;font-weight:bold;color:var(--blue)}
+.login{max-width:420px;margin:65px auto;background:white;padding:30px;border-radius:17px;box-shadow:0 10px 35px #06152e15}
+.container{max-width:1250px;margin:auto;padding:25px}
+.dashboard{display:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+.tabs button{background:white;color:var(--blue);border:1px solid var(--line)}
+.tabs button.active{background:var(--blue);color:white}
+.panel{background:white;padding:22px;border-radius:14px;border:1px solid var(--line);margin-bottom:20px}
+.panel h2{color:var(--navy);margin-top:0}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{padding:13px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+th{background:#eaf2fc;color:var(--blue)}
+.actions{display:flex;gap:6px}
+.actions button{font-size:11px;padding:8px}
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--muted)}
+.notice{background:#e5f2ff;color:#174b7d;padding:14px;border-radius:9px;line-height:1.6;font-size:13px;margin:15px 0}
+.fieldrow{background:#f3f6fb;padding:12px;border-radius:9px;margin:10px 0}
+.preview{width:75px;height:55px;object-fit:cover;border-radius:7px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
+.stat{background:#f1f6fd;padding:20px;border-radius:10px}
+.stat strong{display:block;font-size:27px;color:var(--blue);margin-top:8px}
+@media(max-width:600px){.container{padding:13px}.panel{padding:15px}.login{margin:30px 15px}header{padding:14px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">JAVA <span>GLASS</span></div>
+<div>
+<span style="font-size:11px">ADMIN CONTROL PANEL</span>
+<button class="danger hidden" id="logout" onclick="logout()">Logout</button>
+</div>
+</header>
+
+<div class="login" id="loginBox">
+<h2>Admin Login</h2>
+<p class="small">Welcome to JAVA GLASS Management.</p>
+<label>Email Address</label>
+<input id="email" type="email" placeholder="Admin email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Password">
+<button class="primary" style="width:100%" onclick="login()">SIGN IN</button>
+<p id="loginMessage" class="small"></p>
+</div>
+
+<main class="dashboard" id="dashboard">
+<div class="container">
+<h1>Welcome, Administrator</h1>
+<p class="small">Manage your JAVA GLASS website from one control centre.</p>
+
+<div class="notice">
+All saved changes are connected to Supabase. Customers will see active products and prices on the public website.
+</div>
+
+<div class="tabs">
+<button class="active" onclick="tab('overview',this)">Dashboard</button>
+<button onclick="tab('categories',this)">Categories</button>
+<button onclick="tab('products',this)">Products</button>
+<button onclick="tab('prices',this)">Price Catalogue</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="overview" class="tabcontent">
+<div class="panel">
+<h2>Management Overview</h2>
+<div class="stats">
+<div class="stat">Categories<strong id="catCount">0</strong></div>
+<div class="stat">Products<strong id="productCount">0</strong></div>
+<div class="stat">Price Records<strong id="priceCount">0</strong></div>
+</div>
+</div>
+</div>
+
+<!-- CATEGORY MANAGEMENT -->
+<div id="categories" class="tabcontent hidden">
+<div class="panel">
+<h2>Create New Category</h2>
+<input type="hidden" id="catId">
+
+<label>Category Name</label>
+<input id="catName" placeholder="Example: Aluminium Accessories">
+
+<label>Description</label>
+<textarea id="catDescription" placeholder="Category description"></textarea>
+
+<label>Category Display Type</label>
+<select id="catType">
+<option value="custom">Normal Product Category</option>
+<option value="featured">Featured Projects</option>
+</select>
+
+<label>Number of Custom Columns</label>
+<select id="fieldCount" onchange="buildFields()">
+<option value="0">No custom columns</option>
+<option value="1">1 Column</option>
+<option value="2">2 Columns</option>
+<option value="3">3 Columns</option>
+<option value="4">4 Columns</option>
+<option value="5">5 Columns</option>
+<option value="6">6 Columns</option>
+<option value="7">7 Columns</option>
+<option value="8">8 Columns</option>
+</select>
+<div id="categoryFields"></div>
+
+<label>Category Image (Optional)</label>
+<input type="file" id="catImage" accept="image/*">
+
+<button class="success" onclick="saveCategory()">SAVE CATEGORY</button>
+<button class="light" onclick="clearCategory()">CLEAR</button>
+</div>
+
+<div class="panel">
+<h2>Existing Categories</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Name</th><th>Type</th><th>Columns</th><th>Actions</th></tr></thead>
+<tbody id="categoryRows"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- PRODUCT MANAGEMENT -->
+<div id="products" class="tabcontent hidden">
+<div class="panel">
+<h2>Add / Edit Product</h2>
+<input type="hidden" id="productId">
+
+<label>Select Category</label>
+<select id="productCategory"></select>
+
+<label>Product Name</label>
+<input id="productName" placeholder="Product name">
+
+<label>Description</label>
+<textarea id="productDescription" placeholder="Product description"></textarea>
+
+<div id="productFields"></div>
+
+<label>Product Image (Optional)</label>
+<input type="file" id="productImage" accept="image/*">
+
+<button class="success" onclick="saveProduct()">SAVE PRODUCT</button>
+<button class="light" onclick="clearProduct()">CLEAR</button>
+</div>
+
+<div class="panel">
+<h2>Manage Products</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Actions</th></tr></thead>
+<tbody id="productRows"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- PRICE MANAGEMENT -->
+<div id="prices" class="tabcontent hidden">
+<div class="panel">
+<h2>Add / Edit Price</h2>
+<input type="hidden" id="priceId">
+
+<label>Price Section</label>
+<select id="priceSection" onchange="priceForm()">
+<option value="tempered">Tempered Glass</option>
+<option value="non_tempered">Non-Tempered Glass</option>
+<option value="processing">Processing</option>
+</select>
+
+<label>Glass Type / Service Name</label>
+<input id="priceName" placeholder="Enter name">
+
+<div id="thicknessBox">
+<label>Thickness</label>
+<input id="thickness" placeholder="Example: 6mm">
+</div>
+
+<div id="temperedBox">
+<label>Price (TZS)</label>
+<input type="number" id="priceValue" min="0">
+</div>
+
+<div id="nonTemperedBox" class="hidden">
+<label>Cut Price (TZS)</label>
+<input type="number" id="cutValue" min="0">
+<label>Polish Price (TZS)</label>
+<input type="number" id="polishValue" min="0">
+</div>
+
+<div id="processingBox" class="hidden">
+<label>Unit</label>
+<input id="unitValue" placeholder="1 PCS / 1 SQM">
+<label>Processing Price (TZS)</label>
+<input type="number" id="processingValue" min="0">
+</div>
+
+<button class="success" onclick="savePrice()">SAVE PRICE</button>
+<button class="light" onclick="clearPrice()">CLEAR</button>
+</div>
+
+<div class="panel">
+<h2>Tempered Glass Prices</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Glass Type</th><th>Thickness</th><th>Price</th><th>Actions</th></tr></thead>
+<tbody id="temperedRows"></tbody>
+</table></div>
+</div>
+
+<div class="panel">
+<h2>Non-Tempered Glass Prices</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Glass Type</th><th>Thickness</th><th>Cut</th><th>Polish</th><th>Actions</th></tr></thead>
+<tbody id="nonTemperedRows"></tbody>
+</table></div>
+</div>
+
+<div class="panel">
+<h2>Processing Services</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Service</th><th>Unit</th><th>Price</th><th>Actions</th></tr></thead>
+<tbody id="processingRows"></tbody>
+</table></div>
+</div>
+</div>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL="https://ktebpqezyqcdufbslzyu.supabase.co";
+const SUPABASE_KEY="sb_publishable_FTXkFZHIajbhIY7NaGidDg_zMsxdIny";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>n==null?"—":Number(n).toLocaleString("en-US");
+let categories=[],products=[],prices=[];
+
+async function login(){
+el("loginMessage").textContent="Checking credentials...";
+const {data,error}=await db.auth.signInWithPassword({
+email:el("email").value.trim(),
+password:el("password").value
+});
+if(error){el("loginMessage").textContent=error.message;return;}
+
+const {data:role,error:re}=await db.from("user_roles")
+.select("role").eq("user_id",data.user.id).maybeSingle();
+
+if(re||role?.role!=="admin"){
+await db.auth.signOut();
+el("loginMessage").textContent="Access denied. Admin account required.";
+return;
+}
+openDashboard();
+}
+
+async function checkSession(){
+const {data}=await db.auth.getSession();
+if(!data.session)return;
+const {data:role}=await db.from("user_roles")
+.select("role").eq("user_id",data.session.user.id).maybeSingle();
+if(role?.role==="admin")openDashboard();
+else await db.auth.signOut();
+}
+
+function openDashboard(){
+el("loginBox").style.display="none";
+el("dashboard").style.display="block";
+el("logout").classList.remove("hidden");
+loadAll();
+}
+
+async function logout(){
+await db.auth.signOut();
+location.reload();
+}
+
+function tab(id,btn){
+document.querySelectorAll(".tabcontent").forEach(x=>x.classList.add("hidden"));
+el(id).classList.remove("hidden");
+document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+btn.classList.add("active");
+}
+
+async function uploadImage(file){
+if(!file)return null;
+if(!file.type.startsWith("image/"))throw Error("Select a valid image.");
+if(file.size>5*1024*1024)throw Error("Image must be below 5MB.");
+const path=Date.now()+"_"+crypto.randomUUID()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+const {error}=await db.storage.from("java-glass-products").upload(path,file);
+if(error)throw error;
+return db.storage.from("java-glass-products").getPublicUrl(path).data.publicUrl;
+}
+
+/* CATEGORIES */
+function buildFields(names=[]){
+const count=names.length||Number(el("fieldCount").value);
+el("fieldCount").value=count;
+el("categoryFields").innerHTML="";
+for(let i=0;i<count;i++){
+el("categoryFields").innerHTML+=`
+<div class="fieldrow">
+<label>Column ${i+1} Name</label>
+<input class="catFieldName" value="${esc(names[i]||"")}" placeholder="Example: Colour, Size, Material">
+</div>`;
+}
+}
+
+function clearCategory(){
+el("catId").value="";
+el("catName").value="";
+el("catDescription").value="";
+el("catType").value="custom";
+el("catImage").value="";
+el("fieldCount").value="0";
+buildFields();
+}
+
+async function saveCategory(){
+try{
+const id=el("catId").value;
+const name=el("catName").value.trim();
+if(!name)return alert("Enter category name.");
+
+const fields=[...document.querySelectorAll(".catFieldName")].map(x=>x.value.trim());
+if(fields.some(x=>!x))return alert("Fill all custom column names.");
+
+const payload={
+name,
+description:el("catDescription").value,
+category_type:el("catType").value,
+fields,
+sort_order:categories.length+1
+};
+const file=el("catImage").files[0];
+if(file)payload.image_url=await uploadImage(file);
+
+const result=id?
+await db.from("categories").update(payload).eq("id",id):
+await db.from("categories").insert(payload);
+
+if(result.error)throw result.error;
+clearCategory();
+await loadAll();
+alert("Category saved.");
+}catch(e){alert(e.message);}
+}
+
+function editCategory(id){
+const c=categories.find(x=>x.id===id);
+if(!c)return;
+el("catId").value=c.id;
+el("catName").value=c.name;
+el("catDescription").value=c.description||"";
+el("catType").value=c.category_type;
+buildFields(c.fields||[]);
+el("categories").scrollIntoView({behavior:"smooth"});
+}
+
+async function deleteCategory(id){
+const used=products.some(p=>p.category_id===id);
+if(used)return alert("This category has products. Delete or move its products first.");
+if(!confirm("Delete this category?"))return;
+const {error}=await db.from("categories").delete().eq("id",id);
+if(error)return alert(error.message);
+await loadAll();
+}
+
+function renderCategories(){
+el("categoryRows").innerHTML=categories.map(c=>`
+<tr>
+<td>${esc(c.name)}</td>
+<td>${esc(c.category_type)}</td>
+<td>${(c.fields||[]).map(esc).join(", ")||"None"}</td>
+<td class="actions">
+<button class="light" onclick="editCategory('${c.id}')">Edit</button>
+<button class="danger" onclick="deleteCategory('${c.id}')">Delete</button>
+</td></tr>`).join("");
+
+el("productCategory").innerHTML=categories.map(c=>
+`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+updateProductFields();
+}
+
+/* PRODUCTS */
+function updateProductFields(values={}){
+const c=categories.find(x=>x.id===el("productCategory").value);
+el("productFields").innerHTML=(c?.fields||[]).map(f=>`
+<label>${esc(f)}</label>
+<input class="productField" data-name="${esc(f)}" value="${esc(values[f]||"")}">
+`).join("");
+}
+
+el("productCategory").addEventListener("change",()=>updateProductFields());
+
+function clearProduct(){
+el("productId").value="";
+el("productName").value="";
+el("productDescription").value="";
+el("productImage").value="";
+updateProductFields();
+}
+
+async function saveProduct(){
+try{
+const id=el("productId").value;
+const name=el("productName").value.trim();
+const category_id=el("productCategory").value;
+if(!name||!category_id)return alert("Enter product name and category.");
+
+const attributes={};
+document.querySelectorAll(".productField").forEach(x=>{
+attributes[x.dataset.name]=x.value;
+});
+const payload={
+name,category_id,
+description:el("productDescription").value,
+attributes,
+sort_order:products.length+1
+};
+const file=el("productImage").files[0];
+if(file)payload.image_url=await uploadImage(file);
+
+const result=id?
+await db.from("products").update(payload).eq("id",id):
+await db.from("products").insert(payload);
+
+if(result.error)throw result.error;
+clearProduct();
+await loadAll();
+alert("Product saved successfully.");
+}catch(e){alert(e.message);}
+}
+
+function editProduct(id){
+const p=products.find(x=>x.id===id);
+if(!p)return;
+el("productId").value=p.id;
+el("productCategory").value=p.category_id;
+el("productName").value=p.name;
+el("productDescription").value=p.description||"";
+updateProductFields(p.attributes||{});
+el("products").scrollIntoView({behavior:"smooth"});
+}
+
+async function deleteProduct(id){
+if(!confirm("Delete this product?"))return;
+const {error}=await db.from("products").delete().eq("id",id);
+if(error)return alert(error.message);
+await loadAll();
+}
+
+function renderProducts(){
+el("productRows").innerHTML=products.map(p=>{
+const c=categories.find(x=>x.id===p.category_id);
+return `<tr>
+<td>${p.image_url?`<img class="preview" src="${esc(p.image_url)}">`:"No image"}</td>
+<td>${esc(p.name)}</td><td>${esc(c?.name||"—")}</td>
+<td class="actions">
+<button class="light" onclick="editProduct('${p.id}')">Edit</button>
+<button class="danger" onclick="deleteProduct('${p.id}')">Delete</button>
+</td></tr>`;
+}).join("");
+}
+
+/* PRICE CATALOGUE */
+function priceForm(){
+const s=el("priceSection").value;
+el("temperedBox").classList.toggle("hidden",s!=="tempered");
+el("nonTemperedBox").classList.toggle("hidden",s!=="non_tempered");
+el("processingBox").classList.toggle("hidden",s!=="processing");
+el("thicknessBox").classList.toggle("hidden",s==="processing");
+}
+
+function clearPrice(){
+el("priceId").value="";
+el("priceName").value="";
+el("thickness").value="";
+el("priceValue").value="";
+el("cutValue").value="";
+el("polishValue").value="";
+el("unitValue").value="";
+el("processingValue").value="";
+}
+
+async function savePrice(){
+const id=el("priceId").value;
+const section=el("priceSection").value;
+const name=el("priceName").value.trim();
+if(!name)return alert("Enter glass type or service name.");
+
+const payload={
+section,
+item_name:name,
+thickness:section==="processing"?"":el("thickness").value,
+unit:section==="processing"?el("unitValue").value:"",
+price:null,
+cut_price:null,
+polish_price:null
+};
+
+if(section==="tempered"){
+if(el("priceValue").value==="")return alert("Enter price.");
+payload.price=Number(el("priceValue").value);
+}else if(section==="non_tempered"){
+if(el("cutValue").value===""||el("polishValue").value==="")return alert("Enter both prices.");
+payload.cut_price=Number(el("cutValue").value);
+payload.polish_price=Number(el("polishValue").value);
+}else{
+if(el("processingValue").value===""||!el("unitValue").value.trim())return alert("Enter unit and price.");
+payload.price=Number(el("processingValue").value);
+}
+
+if(Object.values(payload).some(v=>typeof v==="number"&&v<0))
+return alert("Price cannot be negative.");
+
+const result=id?
+await db.from("price_items").update(payload).eq("id",id):
+await db.from("price_items").insert(payload);
+
+if(result.error)return alert(result.error.message);
+clearPrice();
+await loadAll();
+alert("Price saved successfully.");
+}
+
+function editPrice(id){
+const p=prices.find(x=>x.id===id);
+if(!p)return;
+el("priceId").value=p.id;
+el("priceSection").value=p.section;
+priceForm();
+el("priceName").value=p.item_name;
+el("thickness").value=p.thickness||"";
+el("priceValue").value=p.price??"";
+el("cutValue").value=p.cut_price??"";
+el("polishValue").value=p.polish_price??"";
+el("unitValue").value=p.unit||"";
+el("processingValue").value=p.price??"";
+el("prices").scrollIntoView({behavior:"smooth"});
+}
+
+async function deletePrice(id){
+if(!confirm("Delete this price record?"))return;
+const {error}=await db.from("price_items").delete().eq("id",id);
+if(error)return alert(error.message);
+await loadAll();
+}
+
+function renderPrices(){
+const group=s=>prices.filter(p=>p.section===s);
+el("temperedRows").innerHTML=group("tempered").map(p=>`
+<tr><td>${esc(p.item_name)}</td><td>${esc(p.thickness)}</td>
+<td>${money(p.price)}</td><td class="actions">
+<button class="light" onclick="editPrice('${p.id}')">Edit</button>
+<button class="danger" onclick="deletePrice('${p.id}')">Delete</button>
+</td></tr>`).join("");
+
+el("nonTemperedRows").innerHTML=group("non_tempered").map(p=>`
+<tr><td>${esc(p.item_name)}</td><td>${esc(p.thickness)}</td>
+<td>${money(p.cut_price)}</td><td>${money(p.polish_price)}</td>
+<td class="actions"><button class="light" onclick="editPrice('${p.id}')">Edit</button>
+<button class="danger" onclick="deletePrice('${p.id}')">Delete</button></td></tr>`).join("");
+
+el("processingRows").innerHTML=group("processing").map(p=>`
+<tr><td>${esc(p.item_name)}</td><td>${esc(p.unit)}</td>
+<td>${money(p.price)}</td><td class="actions">
+<button class="light" onclick="editPrice('${p.id}')">Edit</button>
+<button class="danger" onclick="deletePrice('${p.id}')">Delete</button>
+</td></tr>`).join("");
+}
+
+/* LOAD DATABASE */
+async function loadAll(){
+const [c,p,r]=await Promise.all([
+db.from("categories").select("*").order("sort_order"),
+db.from("products").select("*").order("sort_order"),
+db.from("price_items").select("*").order("sort_order")
+]);
+if(c.error||p.error||r.error){
+alert(c.error?.message||p.error?.message||r.error?.message);
+return;
+}
+categories=c.data||[];
+products=p.data||[];
+prices=r.data||[];
+renderCategories();
+renderProducts();
+renderPrices();
+el("catCount").textContent=categories.length;
+el("productCount").textContent=products.length;
+el("priceCount").textContent=prices.length;
+}
+
+priceForm();
+buildFields();
+checkSession();
+</script>
+</body>
+</html>
