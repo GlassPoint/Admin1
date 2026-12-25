@@ -24,7 +24,9 @@ td input{min-width:65px;padding:7px}.scroll{overflow-x:auto}
 .sortRow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee}
 .sortRow img{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#eee}
 .sortRow .grow{flex:1}.sortRow small{color:#888}
-.sortRow button{padding:10px 13px;background:#fff3e8;color:#ff6a00;font-size:17px}
+.handle{font-size:26px;padding:12px 8px;cursor:grab;touch-action:none;color:#ff6a00}
+.sortRow.target{outline:3px solid #ff6a00;border-radius:12px;background:#fff3e8}
+.sortRow.dragging{opacity:.45}
 #printArea{display:none}@media print{header,main{display:none}#printArea{display:block}}
 </style></head><body>
 <header><h1>JAVA <span class="orangeText">GLASS</span></h1><p>PRIVATE SALES DASHBOARD</p></header><main>
@@ -39,9 +41,12 @@ td input{min-width:65px;padding:7px}.scroll{overflow-x:auto}
 <div class="panel"><p id="userMsg" style="font-weight:800;color:#1455a0"></p>
 <button class="secondary" onclick="firebase.auth().signOut()">LOGOUT</button></div>
 
-<div class="panel"><h2>PANGA ACCESSORIES</h2>
-<p><small>Bonyeza ⬆ kupandisha juu, ⬇ kushusha chini. Kwa mteja inabadilika papo hapo.</small></p>
-<div id="sortList"></div><p id="sortMsg"></p></div>
+<div class="panel">
+<button class="orange" style="width:100%" onclick="toggleSort()">⇅ PANGA ACCESSORIES</button>
+<div id="sortWrap" style="display:none">
+<p><small>Shika ☰, buruta kifaa mpaka kwenye kifaa kingine, acha. Vitabadilishana nafasi.</small></p>
+<div id="sortList"></div><p id="sortMsg"></p>
+</div></div>
 
 <div class="panel"><h2>EDIT VIFAA</h2>
 <button class="orange" onclick="seedProducts()">UPLOAD VIFAA VYOTE 90 FIREBASE</button>
@@ -230,27 +235,48 @@ $("app").style.display=ok?"block":"none";
 $("loginPanel").style.display=ok?"none":"block";
 $("loginMsg").textContent=ok?"Ume-login":"Huja-login";
 if(ok)$("userMsg").textContent="Ume-login: "+u.email});
+function toggleSort(){
+const w=$("sortWrap");
+w.style.display=w.style.display==="none"?"block":"none";
+if(w.style.display==="block")renderSort()}
 function renderSort(){
 $("sortList").innerHTML=sortedCat().map((x,i)=>
-`<div class="sortRow"><b>${i+1}</b>
+`<div class="sortRow" data-id="${x.id}"><b>${i+1}</b>
 <img src="${x.photoUrl||""}" onerror="this.style.visibility='hidden'">
 <div class="grow"><b>${x.name}</b><br><small>${x.code}</small></div>
-<button onclick="moveItem(${x.id},-1)">⬆</button>
-<button onclick="moveItem(${x.id},1)">⬇</button></div>`).join("")}
-async function moveItem(id,dir){
+<div class="handle" onpointerdown="startDrag(event,${x.id})">☰</div></div>`).join("")}
+let dragId=null,dragTarget=null;
+function startDrag(e,id){
+e.preventDefault();dragId=id;dragTarget=null;
+const row=document.querySelector(`.sortRow[data-id="${id}"]`);
+row.classList.add("dragging");
+const move=ev=>{
+document.querySelectorAll(".sortRow.target")
+.forEach(r=>r.classList.remove("target"));
+const el=document.elementFromPoint(ev.clientX,ev.clientY);
+const t=el?el.closest(".sortRow"):null;
+dragTarget=t&&+t.dataset.id!==dragId?+t.dataset.id:null;
+if(dragTarget)t.classList.add("target")};
+const up=async()=>{
+document.removeEventListener("pointermove",move);
+document.removeEventListener("pointerup",up);
+if(dragTarget)await swapItems(dragId,dragTarget);
+else renderSort();
+dragId=null;dragTarget=null};
+document.addEventListener("pointermove",move);
+document.addEventListener("pointerup",up)}
+async function swapItems(idA,idB){
 const list=sortedCat();
 list.forEach((x,i)=>{if(x.sortOrder==null)x.sortOrder=i+1});
-const i=list.findIndex(x=>x.id===id),j=i+dir;
-if(j<0||j>=list.length)return;
-const a=list[i],b=list[j],t=a.sortOrder;
-a.sortOrder=b.sortOrder;b.sortOrder=t;
+const a=list.find(x=>x.id===idA),b=list.find(x=>x.id===idB);
+const t=a.sortOrder;a.sortOrder=b.sortOrder;b.sortOrder=t;
 renderSort();$("sortMsg").textContent="Inasave mpangilio...";
 try{const batch=db.batch();
 [a,b].forEach(x=>batch.set(
 db.collection("catalogueProducts").doc(String(x.id)),
 {sortOrder:x.sortOrder},{merge:true}));
 await batch.commit();
-$("sortMsg").textContent="Mpangilio umesave, kwa mteja umebadilika ✅";
+$("sortMsg").textContent="Vimebadilishana nafasi, kwa mteja vimebadilika ✅";
 }catch(e){$("sortMsg").textContent="Imeshindwa: "+e.message}}
 function refreshSelects(){["pick","edPick"].forEach(id=>{
 const s=$(id),v=s.value;s.innerHTML="";
