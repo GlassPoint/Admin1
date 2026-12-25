@@ -306,4 +306,43 @@ return`<tr><td>${x.code}</td><td>${x.name}</td><td>${l.q}</td>
 <h2 style="text-align:right">Grand Total: TZS ${money(t.grand)}</h2>
 <p>Prepared by: ${$("seller").value}</p>`;window.print()}
 refreshSelects();initInv();render();historyList();
+</script><script>
+/* ===== PICHA BILA STORAGE: INABANWA NA KUHIFADHIWA FIRESTORE ===== */
+function compressPhoto(file,size){
+return new Promise(function(resolve){
+var img=new Image();
+img.onload=function(){
+var scale=Math.min(1,size/Math.max(img.width,img.height));
+var c=document.createElement('canvas');
+c.width=Math.round(img.width*scale);
+c.height=Math.round(img.height*scale);
+c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+resolve(c.toDataURL('image/jpeg',0.72))};
+img.src=URL.createObjectURL(file)})}
+
+window.uploadPhoto=async function(){
+var id=document.getElementById('photoPick').value;
+var f=document.getElementById('photoFile').files[0];
+if(!f){alert('Chagua picha kwanza');return}
+document.getElementById('photoMsg').textContent='Inabana na ku-upload...';
+try{
+var data=await compressPhoto(f,600);
+await db.collection('catalogueProducts').doc(id)
+.set({photoUrl:data},{merge:true});
+document.getElementById('photoMsg').textContent=
+'Picha imeupload, mteja anaiona ✅';
+}catch(e){
+document.getElementById('photoMsg').textContent='Imeshindwa: '+e.message}};
+
+window.addReceiver=async function(){
+var name=document.getElementById('rcName').value.trim();
+var phone=document.getElementById('rcPhone').value.replace(/\D/g,'');
+var f=document.getElementById('rcPhotoFile').files[0];
+if(!name||!phone){alert('Jaza jina na namba');return}
+try{
+var photoUrl=f?await compressPhoto(f,300):'';
+await db.collection('catalogueReceivers').doc(phone)
+.set({name:name,phone:phone,photoUrl:photoUrl});
+alert('Mpokeaji ameongezwa ✅');
+}catch(e){alert('Imeshindwa: '+e.message)}};
 </script></body></html>
